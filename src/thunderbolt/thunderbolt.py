@@ -20,7 +20,7 @@ LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
 OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
 OF THE POSSIBILITY OF SUCH DAMAGE.
 """
-__version__ = '0.0.91'  # 2026-11-18
+__version__ = '0.0.92'  # 2026-12-08
 """
 This was written by listening to the serial output of a Trimble Thunderbolt,
 both when running standalone, and also when being "managed" by 
@@ -34,9 +34,9 @@ import asyncio
 import gc
 import struct
 
-from serialport import SerialPort
-from utils import upython, milliseconds, get_timestamp_from_secs
 import micro_logging as logging
+from serialport import SerialPort
+from utils import milliseconds, get_timestamp_from_secs
 
 # message bytes
 ETX = 0x03  # end of message
