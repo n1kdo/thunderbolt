@@ -24,7 +24,7 @@ LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
 OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
 OF THE POSSIBILITY OF SUCH DAMAGE.
 """
-__version__ = '0.9.3'  # 2026-10-30
+__version__ = '0.9.4'  # 2026-11-20
 
 # disable pylint import error
 # pylint: disable=E0401
@@ -90,7 +90,13 @@ class SerialPort:
             raise RuntimeError(f'no support for {impl_name}.')
 
     def close(self):
-        self.port.close()
+        if upython:
+            # MicroPython: UART has deinit method
+            if hasattr(self.port, 'deinit'):
+                self.port.deinit()
+        else:
+            # CPython: serial.Serial has close method
+            self.port.close()
 
     def any(self):
         if upython:
