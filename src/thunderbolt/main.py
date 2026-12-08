@@ -3,7 +3,7 @@
 #
 __author__ = 'J. B. Otterson'
 __copyright__ = 'Copyright 2023, 2024, 2025 J. B. Otterson N1KDO.'
-__version__ = '0.9.9'  # 2026-11-18
+__version__ = '0.9.92'  # 2026-12-08
 
 #
 # Copyright 2024, 2025, 2026 J. B. Otterson N1KDO.
@@ -36,19 +36,17 @@ import gc
 import time
 
 import micro_logging as logging
-
+from config_data import ConfigData
 from http_server import (HttpServer,
                          HTTP_STATUS_OK, HTTP_STATUS_BAD_REQUEST, HTTP_STATUS_MOVED_PERMANENTLY,
                          HTTP_VERB_GET, HTTP_VERB_POST)
-from thunderbolt import Thunderbolt
 from morse_code import MorseCode
-from utils import upython, safe_int, is_hostname, is_ipv4
-from picow_network import PicowNetwork
-from config_data import ConfigData
-
+from thunderbolt import Thunderbolt
+from utils import upython, safe_int, is_hostname, is_ipv4, safe_bool
 
 if upython:
     import machine
+    from picow_network import PicowNetwork
     try:
         from watchdog import Watchdog
     except ImportError:
@@ -137,9 +135,16 @@ async def api_config_callback(http, verb, args, reader, writer, request_headers=
             else:
                 errors = True
                 logging.warning('hostname %s not valid' % hostname, 'main:api_config_callback')
+
         dhcp_arg = args.get('dhcp')
         if dhcp_arg is not None:
-            config['dhcp'] = safe_int(dhcp_arg, 0) == 1
+            dhcp = safe_bool(dhcp_arg)
+            if dhcp is None:
+                errors = True
+                logging.warning('dhcp %s not valid' % dhcp_arg, 'main:api_config_callback')
+            else:
+                config['dhcp'] = dhcp
+
         ip_address = args.get('ip_address')
         if ip_address is not None:
             if ip_address == '' or is_ipv4(ip_address):
@@ -232,7 +237,7 @@ async def main():
         ap_mode = False
 
     web_port = safe_int(config.get('web_port') or DEFAULT_WEB_PORT, DEFAULT_WEB_PORT)
-    if web_port < 0 or web_port > 65535:
+    if web_port <= 0 or web_port > 65535:
         web_port = DEFAULT_WEB_PORT
         config['web_port'] = str(web_port)
 
@@ -294,7 +299,7 @@ async def main():
 
 if __name__ == '__main__':
     logging.set_level(logging.INFO)
-    #logging.set_level(logging.DEBUG)
+    # logging.set_level(logging.DEBUG)
     logging.info('starting', 'main:__main__')
     try:
         asyncio.run(main())
