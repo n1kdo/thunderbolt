@@ -245,7 +245,7 @@
             el.latitude_value.textContent = (thunderbolt_data.latitude * DEGREES_RADIAN).toFixed(3);
             el.longitude_value.textContent = (thunderbolt_data.longitude * DEGREES_RADIAN).toFixed(3);
             el.altitude_value.textContent = (thunderbolt_data.altitude * FEET_METER).toFixed(1);
-            el.satellites_value.textContent = thunderbolt_data.satellites;
+            el.satellites_value.textContent = (thunderbolt_data.satellites ?? []).join(", ");
             el.fix_dim_value.textContent = thunderbolt_data.fix_dim;
             el.unixtime_value.textContent = thunderbolt_data.unixtime;
             el.time_value.textContent = thunderbolt_data.time;
@@ -388,6 +388,6 @@
     <a href="setup.html">Setup</a>
     <a href="files.html">Files</a>
 </div>
-<div class="author"><a href="https://www.n1kdo.com" target="_blank">N1KDO</a> 20261116</div>
+<div class="author"><a href="https://www.n1kdo.com" target="_blank">N1KDO</a> 20261208</div>
 </body>
 </html>
