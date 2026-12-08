@@ -4,7 +4,7 @@
 
 __author__ = 'J. B. Otterson'
 __copyright__ = 'Copyright 2026 J. B. Otterson N1KDO.'
-__version__ = '0.1.1'  # 2026-11-11
+__version__ = '0.1.5'  # 2026-12-07
 
 #
 # Copyright 2026 J. B. Otterson N1KDO.
@@ -41,6 +41,7 @@ else:
     import compatible_json as json
 
 DEFAULT_WRITE_DELAY = 60
+RETRY_BACKOFF = 1  # pause after a failed write before yielding to the event loop
 
 
 class CachedConfigData:
@@ -85,20 +86,17 @@ class CachedConfigData:
             with open(tmp_file, 'w') as config_file:
                 json.dump(self._config_data, config_file)
             os.rename(tmp_file, self._config_file_name)
+            self._dirty = False
             logging.info('wrote configuration to %s' % self._config_file_name,
                          'cached_config_data:_write_config_data()')
         except Exception as ex:
             logging.exception('failed to write configuration data to %s' % self._config_file_name,
                               'cached_config_data:_write_config_data()',
-                              ex)
+                              exc_info=ex)
             try:
                 os.remove(tmp_file)  # don't leave a partial tmp behind
             except OSError:
                 pass
-        finally:
-            # this is suboptimal since failed writes won't be retried, but if
-            # it failed once, it is not likely to succeed on retry.
-            self._dirty = False
 
     def get_data(self):
         if self._config_data is None:
@@ -137,7 +135,9 @@ class CachedConfigData:
             self._config_data[key] = value
             self._config_data_bytes.pop(key, None)
             self._dirty = True
-            self._deferred_write_timeout = DEFAULT_WRITE_DELAY
+            # per-instance hook so subclasses (e.g. antenna state) can shorten the
+            # deferred-write window; module default applies when not overridden.
+            self._deferred_write_timeout = getattr(self, 'DEFAULT_WRITE_DELAY', DEFAULT_WRITE_DELAY)
             if self._deferred_writer_task is None:
                 self._deferred_writer_task = asyncio.create_task(self._deferred_writer())
 
@@ -158,5 +158,9 @@ class CachedConfigData:
                     self._deferred_write_timeout -= 1
                 if self._dirty:
                     self._write_config_data()
+                    if self._dirty:
+                        # this pause is to yield to the event loop so that other tasks can run
+                        await asyncio.sleep(RETRY_BACKOFF)
+                        break
         finally:
             self._deferred_writer_task = None
